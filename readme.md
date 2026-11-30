@@ -105,6 +105,10 @@ add_filter(
 
 ## Changelog
 
+### 1.4.3 - 30th November 2026
+
+- Update Tested up to metadata to WordPress 7.2.
+
 ### 1.4.2 - 16th November 2026
 
 - Update Tested up to metadata to WordPress 7.1.
