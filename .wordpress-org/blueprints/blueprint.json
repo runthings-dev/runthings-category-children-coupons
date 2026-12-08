@@ -1,0 +1,30 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "landingPage": "/",
+  "steps": [
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "wordpress.org/plugins",
+        "slug": "woocommerce"
+      },
+      "options": {
+        "activate": true
+      }
+    },
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "wordpress.org/plugins",
+        "slug": "runthings-category-children-coupons"
+      },
+      "options": {
+        "activate": true
+      }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\nrequire_once '/wordpress/wp-load.php';\n\nuse Runthings\\CategoryChildrenCoupons\\Plugin;\n\n$parent = wp_insert_term( 'Clothing', 'product_cat' );\nif ( is_wp_error( $parent ) ) {\n    throw new RuntimeException( $parent->get_error_message() );\n}\n\n$child = wp_insert_term( 'T-shirts', 'product_cat', [ 'parent' => (int) $parent['term_id'] ] );\nif ( is_wp_error( $child ) ) {\n    throw new RuntimeException( $child->get_error_message() );\n}\n\n$mug = new WC_Product_Simple();\n$mug->set_name( 'Enamel mug' );\n$mug->set_regular_price( '12.00' );\n$mug->set_status( 'publish' );\n$mug->save();\n\n$shirt = new WC_Product_Simple();\n$shirt->set_name( 'Cotton T-shirt' );\n$shirt->set_regular_price( '20.00' );\n$shirt->set_status( 'publish' );\n$shirt->set_category_ids( [ (int) $child['term_id'] ] );\n$shirt->save();\n\n$coupon = new WC_Coupon();\n$coupon->set_code( 'clothing10' );\n$coupon->set_discount_type( 'percent' );\n$coupon->set_amount( 10 );\n$coupon->update_meta_data( Plugin::ALLOWED_CATEGORIES_META_KEY, [ (int) $parent['term_id'] ] );\n$coupon->save();\n\n$mug_url = add_query_arg( 'add-to-cart', $mug->get_id(), home_url( '/' ) );\n$shirt_url = add_query_arg( 'add-to-cart', $shirt->get_id(), home_url( '/' ) );\n\n$cart_page_id = wp_insert_post(\n    [\n        'post_title' => 'Try a child-category coupon',\n        'post_type' => 'page',\n        'post_status' => 'publish',\n        'post_content' => sprintf(\n            '<p><strong>CLOTHING10</strong> gives 10%% off products in Clothing and its child categories. The cotton T-shirt is assigned only to the T-shirts child category.</p>'\n            . '<ol><li><a href=\"%s\">Add the enamel mug</a> and apply <strong>CLOTHING10</strong>. It should be rejected.</li>'\n            . '<li>Remove the mug, <a href=\"%s\">add the cotton T-shirt</a>, and apply <strong>CLOTHING10</strong> again for 10%% off.</li></ol>'\n            . \"\\n\\n[woocommerce_cart]\",\n            esc_url( $mug_url ),\n            esc_url( $shirt_url )\n        ),\n    ],\n    true\n);\n\nif ( is_wp_error( $cart_page_id ) ) {\n    throw new RuntimeException( $cart_page_id->get_error_message() );\n}\n\nupdate_option( 'woocommerce_enable_coupons', 'yes' );\nupdate_option( 'woocommerce_cart_page_id', $cart_page_id );\nupdate_option( 'woocommerce_cart_redirect_after_add', 'yes' );\nupdate_option( 'show_on_front', 'page' );\nupdate_option( 'page_on_front', $cart_page_id );"
+    }
+  ]
+}
